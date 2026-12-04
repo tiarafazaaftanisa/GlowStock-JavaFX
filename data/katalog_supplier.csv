@@ -1,0 +1,13 @@
+SKU,NamaProduk,Supplier,Kategori,HargaSatuan
+SKN-001,Facial Wash Gentle 100ml,PT Glow Nusantara,SKINCARE,45000
+SKN-002,Hydrating Toner Ceramide 150ml,PT Glow Nusantara,SKINCARE,68000
+SKN-003,Niacinamide Brightening Serum 30ml,PT Glow Nusantara,SKINCARE,95000
+SKN-004,Sunscreen UV Shield SPF50 50ml,PT Glow Nusantara,SKINCARE,72000
+BDC-001,Body Lotion Brightening 250ml,CV BodyCare Sejahtera,BODYCARE,55000
+BDC-002,Body Scrub Coffee & Milk 200g,CV BodyCare Sejahtera,BODYCARE,48000
+BDC-003,Shower Gel Relaxing Lavender 300ml,CV BodyCare Sejahtera,BODYCARE,52000
+BDC-004,Hand Cream Shea Butter 75ml,CV BodyCare Sejahtera,BODYCARE,35000
+BTL-001,Jade Roller & Gua Sha Set,Distributor BeautyTools ID,BEAUTY_TOOLS,85000
+BTL-002,Beauty Blender Puff Soft,Distributor BeautyTools ID,BEAUTY_TOOLS,30000
+BTL-003,Silicone Facial Cleansing Brush,Distributor BeautyTools ID,BEAUTY_TOOLS,42000
+BTL-004,Eyelash Curler Stainless Pro,Distributor BeautyTools ID,BEAUTY_TOOLS,38000
