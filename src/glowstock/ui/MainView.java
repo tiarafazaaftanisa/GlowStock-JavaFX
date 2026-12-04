@@ -11,6 +11,8 @@ import glowstock.service.OrderManager;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.function.Consumer;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
@@ -18,16 +20,19 @@ import javafx.collections.ObservableList;
 import javafx.concurrent.Task;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.ComboBox;
+import javafx.scene.control.ContentDisplay;
 import javafx.scene.control.Label;
 import javafx.scene.control.ProgressIndicator;
 import javafx.scene.control.RadioButton;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Separator;
+import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextArea;
@@ -36,21 +41,39 @@ import javafx.scene.control.ToggleGroup;
 import javafx.scene.input.Clipboard;
 import javafx.scene.input.ClipboardContent;
 import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
+import javafx.scene.shape.SVGPath;
+import javafx.scene.shape.StrokeLineCap;
+import javafx.scene.shape.StrokeLineJoin;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import javafx.stage.Window;
 
-// JavaFX GUI: tampilan utama GlowStock dibangun murni dengan kode Java (tanpa FXML)
+// JavaFX GUI: tampilan utama GlowStock bergaya Editorial Pastel Bento murni dengan kode Java
 public class MainView {
 
     public static final String PATH_KATALOG = "data/katalog_supplier.csv";
     public static final String PATH_PESANAN = "data/pesanan_restock.csv";
     private static final Locale LOCALE_ID = Locale.of("id", "ID");
+
+    // Ikon vektor SVG monokrom dalam koordinat 14x14 agar tetap tajam tanpa emoji
+    private static final String ICON_DASHBOARD =
+            "M 1 1 H 6 V 6 H 1 Z M 8 1 H 13 V 6 H 8 Z M 1 8 H 6 V 13 H 1 Z M 8 8 H 13 V 13 H 8 Z";
+    private static final String ICON_SAVE =
+            "M 7 1 V 9 M 4 6 L 7 9 L 10 6 M 2 10 V 13 H 12 V 10";
+    private static final String ICON_RELOAD =
+            "M 12 4 A 5 5 0 1 0 12 10 M 12 1 V 4 H 9";
+    private static final String ICON_MESSAGE =
+            "M 2 2 H 12 V 10 H 6 L 3 13 V 10 H 2 Z";
+    private static final String ICON_SEARCH =
+            "M 6 1 A 4.5 4.5 0 1 0 6 10 A 4.5 4.5 0 1 0 6 1 M 9.5 9.5 L 13 13";
 
     // Lapisan service (logika bisnis & File I/O dari Tahap 2)
     private final OrderManager orderManager = new OrderManager();
@@ -64,9 +87,12 @@ public class MainView {
     private final Stage stage;
     private final BorderPane root = new BorderPane();
 
-    // Komponen header
+    // Komponen Bento Metric Cards
     private final Label lblJumlahItem = new Label("0 item");
+    private final Label lblSubItem = new Label("0 baris order aktif");
     private final Label lblTotalEstimasi = new Label("Rp 0");
+    private final Label lblJumlahKatalog = new Label("0 produk");
+    private final Label lblSubKatalog = new Label("Memuat supplier...");
 
     // Komponen form
     private final ComboBox<KatalogItem> cbKatalog = new ComboBox<>(dataKatalog);
@@ -77,26 +103,26 @@ public class MainView {
     private final TextField txtHarga = new TextField();
     private final TextField txtJumlah = new TextField();
     private final ToggleGroup tgTipe = new ToggleGroup();
-    private final RadioButton rbReguler = new RadioButton("🍓 Reguler");
-    private final RadioButton rbBundling = new RadioButton("🍌 Bundling (Min. 6, Diskon 10%)");
+    private final RadioButton rbReguler = new RadioButton("Reguler");
+    private final RadioButton rbBundling = new RadioButton("Bundling (-10%, Min. 6)");
 
     // Komponen tabel & filter
     private final TextField txtCari = new TextField();
     private final ComboBox<String> cbFilterSupplier = new ComboBox<>(dataFilterSupplier);
     private final TableView<ProdukOrder> tabel = new TableView<>(dataTabel);
+    private final Label lblCountPill = new Label("0 baris");
 
-    // Komponen status bar
-    private final Label lblStatus = new Label("Siap ✨");
+    // Komponen status di sidebar
+    private final Region statusDot = new Region();
+    private final Label lblStatus = new Label("Siap");
     private final ProgressIndicator progressIndicator = new ProgressIndicator();
     private int jumlahTaskAktif = 0;
 
     public MainView(Stage stage) {
         this.stage = stage;
         root.getStyleClass().add("main-container");
-        root.setTop(buatHeader());
-        root.setLeft(buatPanelForm());
-        root.setCenter(buatPanelTabel());
-        root.setBottom(buatStatusBar());
+        root.setLeft(buatSidebar());
+        root.setCenter(buatWorkspaceUtama());
 
         refreshFilterSupplier();
         refreshTabel();
@@ -108,148 +134,364 @@ public class MainView {
     }
 
     // ===================================================================
-    // JavaFX GUI: HEADER BANNER
+    // Helper Ikon SVG Monokrom
     // ===================================================================
-    private HBox buatHeader() {
-        Label judul = new Label("🎀 GlowStock — Supplier Restock Manager");
-        judul.getStyleClass().add("header-title");
+    private StackPane buatIkonSvg(String pathData, Color warna) {
+        SVGPath svg = new SVGPath();
+        svg.setContent(pathData);
+        svg.setFill(Color.TRANSPARENT);
+        svg.setStroke(warna);
+        svg.setStrokeWidth(1.5);
+        svg.setStrokeLineCap(StrokeLineCap.ROUND);
+        svg.setStrokeLineJoin(StrokeLineJoin.ROUND);
+
+        StackPane box = new StackPane(svg);
+        box.setPrefSize(16, 16);
+        box.setMinSize(16, 16);
+        box.setMaxSize(16, 16);
+        return box;
+    }
+
+    // ===================================================================
+    // JavaFX GUI: LEFT DARK SIDEBAR (#161618)
+    // ===================================================================
+    private VBox buatSidebar() {
+        // Brand mark monogram + identitas aplikasi
+        Label markText = new Label("GS");
+        markText.getStyleClass().add("brand-mark-text");
+        StackPane brandMark = new StackPane(markText);
+        brandMark.getStyleClass().add("brand-mark");
+
+        Label brandTitle = new Label("GlowStock");
+        brandTitle.getStyleClass().add("brand-title");
+        Label brandSubtitle = new Label("Supplier Restock");
+        brandSubtitle.getStyleClass().add("brand-subtitle");
+        VBox brandText = new VBox(1, brandTitle, brandSubtitle);
+
+        HBox brandBox = new HBox(10, brandMark, brandText);
+        brandBox.setAlignment(Pos.CENTER_LEFT);
+        brandBox.setPadding(new Insets(0, 4, 14, 4));
+
+        Label lblNav = new Label("NAVIGASI");
+        lblNav.getStyleClass().add("sidebar-section-label");
+
+        Button navDashboard =
+                buatTombolNavigasi("Dashboard Order", ICON_DASHBOARD, true);
+        navDashboard.setOnAction(e -> tabel.requestFocus());
+
+        Label lblAksi = new Label("AKSI CEPAT");
+        lblAksi.getStyleClass().add("sidebar-section-label");
+
+        Button navSimpan = buatTombolNavigasi("Simpan ke CSV", ICON_SAVE, false);
+        navSimpan.setOnAction(e -> aksiSimpanCsv());
+
+        Button navMuat = buatTombolNavigasi("Muat Ulang CSV", ICON_RELOAD, false);
+        navMuat.setOnAction(e -> aksiMuatPesanan(true));
+
+        Button navWa = buatTombolNavigasi("Format WhatsApp", ICON_MESSAGE, false);
+        navWa.setOnAction(e -> tampilkanDialogWhatsApp());
+
+        Region spacer = new Region();
+        VBox.setVgrow(spacer, Priority.ALWAYS);
+
+        // Indikator status aplikasi di bawah sidebar
+        Label statusTitle = new Label("STATUS SISTEM");
+        statusTitle.getStyleClass().add("sidebar-status-title");
+
+        statusDot.setPrefSize(8, 8);
+        statusDot.setMinSize(8, 8);
+        statusDot.setMaxSize(8, 8);
+        statusDot.getStyleClass().add("status-dot-ready");
+
+        progressIndicator.setPrefSize(14, 14);
+        progressIndicator.setMaxSize(14, 14);
+        progressIndicator.getStyleClass().add("sidebar-progress");
+        progressIndicator.setVisible(false);
+        progressIndicator.setManaged(false);
+
+        lblStatus.getStyleClass().add("sidebar-status-text");
+        lblStatus.setWrapText(true);
+
+        HBox statusRow = new HBox(8, statusDot, progressIndicator, lblStatus);
+        statusRow.setAlignment(Pos.CENTER_LEFT);
+
+        VBox statusBox = new VBox(6, statusTitle, statusRow);
+        statusBox.getStyleClass().add("sidebar-status-box");
+
+        VBox sidebar =
+                new VBox(
+                        6,
+                        brandBox,
+                        lblNav,
+                        navDashboard,
+                        lblAksi,
+                        navSimpan,
+                        navMuat,
+                        navWa,
+                        spacer,
+                        statusBox);
+        sidebar.getStyleClass().add("sidebar");
+        sidebar.setPrefWidth(212);
+        sidebar.setMinWidth(200);
+        sidebar.setMaxWidth(220);
+        return sidebar;
+    }
+
+    private Button buatTombolNavigasi(String teks, String ikonPath, boolean aktif) {
+        Color warnaIkon = aktif ? Color.web("#161618") : Color.web("#C7C7CC");
+        Button btn = new Button(teks, buatIkonSvg(ikonPath, warnaIkon));
+        btn.setGraphicTextGap(10);
+        btn.setMaxWidth(Double.MAX_VALUE);
+        btn.getStyleClass().add(aktif ? "nav-btn-active" : "nav-btn");
+        return btn;
+    }
+
+    // ===================================================================
+    // JavaFX GUI: MAIN WORKSPACE (#F6F5F0)
+    // ===================================================================
+    private VBox buatWorkspaceUtama() {
+        VBox workspace =
+                new VBox(
+                        18,
+                        buatHeaderMinimalis(),
+                        buatBentoCards(),
+                        buatAreaKerja());
+        workspace.getStyleClass().add("workspace");
+        VBox.setVgrow(workspace.getChildren().get(2), Priority.ALWAYS);
+        return workspace;
+    }
+
+    private HBox buatHeaderMinimalis() {
+        Label judul = new Label("Supplier Restock Overview");
+        judul.getStyleClass().add("page-title");
         Label subjudul =
-                new Label("🍓 Kelola pesanan restock skincare, bodycare & beauty tools dengan manis dan rapi 🍌");
-        subjudul.getStyleClass().add("header-subtitle");
-        VBox boxJudul = new VBox(4, judul, subjudul);
+                new Label("Kelola daftar belanja supplier tanpa pencatatan manual");
+        subjudul.getStyleClass().add("page-subtitle");
+        VBox boxJudul = new VBox(2, judul, subjudul);
 
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
-        // Summary badge yang diperbarui real-time
-        Label capItem = new Label("🛍️ Item Pesanan");
-        capItem.getStyleClass().add("badge-caption");
-        lblJumlahItem.getStyleClass().add("badge-value");
-        VBox boxItem = new VBox(2, capItem, lblJumlahItem);
+        // Kolom pencarian bergaya pill putih
+        txtCari.setPromptText("Cari SKU, produk, atau supplier...");
+        txtCari.getStyleClass().add("search-input");
+        txtCari.textProperty().addListener((obs, lama, baru) -> refreshTabel());
+        HBox.setHgrow(txtCari, Priority.ALWAYS);
 
-        Region garis = new Region();
-        garis.getStyleClass().add("badge-separator");
+        HBox searchPill = new HBox(8, buatIkonSvg(ICON_SEARCH, Color.web("#6E6C67")), txtCari);
+        searchPill.setAlignment(Pos.CENTER_LEFT);
+        searchPill.getStyleClass().add("search-pill");
+        searchPill.setPrefWidth(275);
+        txtCari.focusedProperty().addListener((obs, lama, fokus) -> {
+            if (fokus) {
+                if (!searchPill.getStyleClass().contains("search-pill-focused")) {
+                    searchPill.getStyleClass().add("search-pill-focused");
+                }
+            } else {
+                searchPill.getStyleClass().remove("search-pill-focused");
+            }
+        });
 
-        Label capTotal = new Label("✨ Total Estimasi Biaya");
-        capTotal.getStyleClass().add("badge-caption");
-        lblTotalEstimasi.getStyleClass().add("badge-total");
-        VBox boxTotal = new VBox(2, capTotal, lblTotalEstimasi);
+        cbFilterSupplier.setPrefWidth(210);
+        cbFilterSupplier.getStyleClass().add("filter-pill");
+        cbFilterSupplier.valueProperty().addListener((obs, lama, baru) -> refreshTabel());
 
-        HBox badge = new HBox(16, boxItem, garis, boxTotal);
-        badge.setAlignment(Pos.CENTER_LEFT);
-        badge.getStyleClass().add("summary-badge");
+        HBox controls = new HBox(10, searchPill, cbFilterSupplier);
+        controls.setAlignment(Pos.CENTER_RIGHT);
 
-        HBox header = new HBox(20, boxJudul, spacer, badge);
+        HBox header = new HBox(16, boxJudul, spacer, controls);
         header.setAlignment(Pos.CENTER_LEFT);
-        header.getStyleClass().add("header-banner");
         return header;
     }
 
+    private GridPane buatBentoCards() {
+        GridPane bento = new GridPane();
+        bento.setHgap(16);
+        for (int i = 0; i < 3; i++) {
+            ColumnConstraints cc = new ColumnConstraints();
+            cc.setPercentWidth(100.0 / 3.0);
+            cc.setHgrow(Priority.ALWAYS);
+            bento.getColumnConstraints().add(cc);
+        }
+
+        VBox card1 = buatKartuBento("Total Pesanan", lblJumlahItem, lblSubItem, "bento-yellow");
+        VBox card2 =
+                buatKartuBento(
+                        "Estimasi Biaya",
+                        lblTotalEstimasi,
+                        new Label("Akumulasi sesuai filter aktif"),
+                        "bento-pink");
+        VBox card3 =
+                buatKartuBento("Katalog Tersedia", lblJumlahKatalog, lblSubKatalog, "bento-sage");
+
+        bento.add(card1, 0, 0);
+        bento.add(card2, 1, 0);
+        bento.add(card3, 2, 0);
+        return bento;
+    }
+
+    private VBox buatKartuBento(
+            String labelText, Label valueLabel, Label captionLabel, String warnaClass) {
+        Label lbl = new Label(labelText);
+        lbl.getStyleClass().add("bento-label");
+        valueLabel.getStyleClass().add("bento-value");
+        captionLabel.getStyleClass().add("bento-caption");
+
+        VBox card = new VBox(6, lbl, valueLabel, captionLabel);
+        card.getStyleClass().addAll("bento-card", warnaClass);
+        card.setMaxWidth(Double.MAX_VALUE);
+        return card;
+    }
+
+    private HBox buatAreaKerja() {
+        ScrollPane panelForm = buatPanelForm();
+        VBox panelTabel = buatPanelTabel();
+        HBox.setHgrow(panelTabel, Priority.ALWAYS);
+
+        HBox area = new HBox(18, panelForm, panelTabel);
+        VBox.setVgrow(area, Priority.ALWAYS);
+        return area;
+    }
+
     // ===================================================================
-    // JavaFX GUI: PANEL FORM ORDER (KIRI)
+    // JavaFX GUI: PANEL FORM INPUT PESANAN (KIRI)
     // ===================================================================
     private ScrollPane buatPanelForm() {
-        Label judul = new Label("🍓 Form Order Restock");
+        Label judul = new Label("Input Pesanan");
         judul.getStyleClass().add("card-title");
-        Label subjudul = new Label("Pilih dari katalog atau isi manual ya ✨");
+        Label subjudul = new Label("Pilih katalog atau isi data manual");
         subjudul.getStyleClass().add("card-subtitle");
 
-        // Pilih cepat dari katalog
-        Label lblKatalog = new Label("🍌 Pilih Cepat dari Katalog");
-        lblKatalog.getStyleClass().add("section-label");
+        // Pemilih cepat dari katalog
         cbKatalog.setPromptText("Memuat katalog...");
         cbKatalog.setMaxWidth(Double.MAX_VALUE);
         cbKatalog.setVisibleRowCount(12);
+        cbKatalog.getStyleClass().add("form-combo");
         cbKatalog.valueProperty().addListener((obs, lama, baru) -> {
             if (baru != null) {
                 isiFormDariKatalog(baru);
             }
         });
-        VBox boxKatalog = new VBox(6, lblKatalog, cbKatalog);
-        boxKatalog.getStyleClass().add("quick-pick-box");
+        VBox boxKatalog = buatGrupField("Pilih Cepat dari Katalog", cbKatalog);
 
         // Input fields
-        txtSku.setPromptText("contoh: SKN-001");
-        txtNama.setPromptText("contoh: Facial Wash Gentle 100ml");
-        txtSupplier.setPromptText("contoh: PT Glow Nusantara");
+        txtSku.setPromptText("SKN-001");
+        txtSku.getStyleClass().add("form-field");
+
         cbKategori.getItems().setAll(KategoriProduk.values());
         cbKategori.setPromptText("Pilih kategori");
         cbKategori.setMaxWidth(Double.MAX_VALUE);
-        txtHarga.setPromptText("contoh: 45000");
-        txtJumlah.setPromptText("contoh: 6");
+        cbKategori.getStyleClass().add("form-combo");
 
+        txtNama.setPromptText("Facial Wash Gentle 100ml");
+        txtNama.getStyleClass().add("form-field");
+
+        txtSupplier.setPromptText("PT Glow Nusantara");
+        txtSupplier.getStyleClass().add("form-field");
+
+        txtHarga.setPromptText("45000");
+        txtHarga.getStyleClass().add("form-field");
+
+        txtJumlah.setPromptText("6");
+        txtJumlah.getStyleClass().add("form-field");
+
+        // Baris 2 kolom: SKU & Kategori
+        GridPane rowSkuKat = buatGridDuaKolom(42, 58);
+        rowSkuKat.add(buatGrupField("SKU", txtSku), 0, 0);
+        rowSkuKat.add(buatGrupField("Kategori", cbKategori), 1, 0);
+
+        // Baris 2 kolom: Harga Satuan & Jumlah (Qty)
+        GridPane rowHargaQty = buatGridDuaKolom(58, 42);
+        rowHargaQty.add(buatGrupField("Harga Satuan (Rp)", txtHarga), 0, 0);
+        rowHargaQty.add(buatGrupField("Jumlah (Qty)", txtJumlah), 1, 0);
+
+        // Pilihan Tipe Order
         rbReguler.setToggleGroup(tgTipe);
         rbBundling.setToggleGroup(tgTipe);
         rbReguler.setSelected(true);
-        VBox boxTipe = new VBox(8, rbReguler, rbBundling);
-
-        GridPane grid = new GridPane();
-        grid.setHgap(10);
-        grid.setVgap(10);
-        int baris = 0;
-        baris = tambahBarisForm(grid, baris, "SKU", txtSku);
-        baris = tambahBarisForm(grid, baris, "Nama Produk", txtNama);
-        baris = tambahBarisForm(grid, baris, "Supplier", txtSupplier);
-        baris = tambahBarisForm(grid, baris, "Kategori", cbKategori);
-        baris = tambahBarisForm(grid, baris, "Harga Satuan (Rp)", txtHarga);
-        baris = tambahBarisForm(grid, baris, "Jumlah (Qty)", txtJumlah);
-        tambahBarisForm(grid, baris, "Tipe Order", boxTipe);
+        rbReguler.getStyleClass().add("radio-option");
+        rbBundling.getStyleClass().add("radio-option");
+        rbReguler.setMinWidth(Region.USE_PREF_SIZE);
+        rbBundling.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(rbBundling, Priority.ALWAYS);
+        HBox boxTipe = new HBox(8, rbReguler, rbBundling);
+        VBox grupTipe = buatGrupField("Tipe Order", boxTipe);
 
         // Tombol CRUD
-        Button btnTambah = buatTombol("➕ Tambah", "btn-primary");
-        Button btnUbah = buatTombol("✏️ Ubah", "btn-secondary");
-        Button btnHapus = buatTombol("🗑️ Hapus", "btn-danger");
-        Button btnReset = buatTombol("🔄 Reset Form", "btn-ghost");
+        Button btnTambah = buatTombol("Tambah Pesanan", "btn-primary");
+        btnTambah.setMaxWidth(Double.MAX_VALUE);
         btnTambah.setOnAction(e -> aksiTambah());
+
+        Button btnUbah = buatTombol("Ubah", "btn-secondary");
+        Button btnHapus = buatTombol("Hapus", "btn-danger");
+        Button btnReset = buatTombol("Reset", "btn-secondary");
         btnUbah.setOnAction(e -> aksiUbah());
         btnHapus.setOnAction(e -> aksiHapus());
         btnReset.setOnAction(e -> resetForm());
 
-        GridPane gridTombol = new GridPane();
-        gridTombol.setHgap(10);
-        gridTombol.setVgap(10);
-        gridTombol.add(btnTambah, 0, 0);
-        gridTombol.add(btnUbah, 1, 0);
-        gridTombol.add(btnHapus, 0, 1);
-        gridTombol.add(btnReset, 1, 1);
-        for (Button b : List.of(btnTambah, btnUbah, btnHapus, btnReset)) {
-            b.setMaxWidth(Double.MAX_VALUE);
-            GridPane.setHgrow(b, Priority.ALWAYS);
+        GridPane barisSekunder = new GridPane();
+        barisSekunder.setHgap(8);
+        for (int i = 0; i < 3; i++) {
+            ColumnConstraints cc = new ColumnConstraints();
+            cc.setPercentWidth(100.0 / 3.0);
+            cc.setHgrow(Priority.ALWAYS);
+            barisSekunder.getColumnConstraints().add(cc);
         }
+        for (Button b : List.of(btnUbah, btnHapus, btnReset)) {
+            b.setMaxWidth(Double.MAX_VALUE);
+        }
+        barisSekunder.add(btnUbah, 0, 0);
+        barisSekunder.add(btnHapus, 1, 0);
+        barisSekunder.add(btnReset, 2, 0);
+
+        VBox boxTombol = new VBox(8, btnTambah, barisSekunder);
 
         VBox card =
                 new VBox(
-                        12,
+                        9,
                         new VBox(2, judul, subjudul),
                         boxKatalog,
                         new Separator(),
-                        grid,
+                        rowSkuKat,
+                        buatGrupField("Nama Produk", txtNama),
+                        buatGrupField("Supplier", txtSupplier),
+                        rowHargaQty,
+                        grupTipe,
                         new Separator(),
-                        gridTombol);
+                        boxTombol);
         card.getStyleClass().add("card");
 
-        VBox wrapper = new VBox(card);
-        wrapper.setPadding(new Insets(16, 8, 16, 18));
-
-        ScrollPane scroll = new ScrollPane(wrapper);
+        ScrollPane scroll = new ScrollPane(card);
         scroll.setFitToWidth(true);
+        scroll.setFitToHeight(true);
         scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
-        scroll.setPrefWidth(360);
-        scroll.setMinWidth(320);
+        scroll.setPrefWidth(366);
+        scroll.setMinWidth(350);
+        scroll.setMaxWidth(382);
         scroll.getStyleClass().add("form-scroll");
         return scroll;
     }
 
-    private int tambahBarisForm(GridPane grid, int baris, String label, javafx.scene.Node input) {
+    private GridPane buatGridDuaKolom(double persenKiri, double persenKanan) {
+        GridPane grid = new GridPane();
+        grid.setHgap(10);
+        ColumnConstraints c1 = new ColumnConstraints();
+        c1.setPercentWidth(persenKiri);
+        c1.setHgrow(Priority.ALWAYS);
+        ColumnConstraints c2 = new ColumnConstraints();
+        c2.setPercentWidth(persenKanan);
+        c2.setHgrow(Priority.ALWAYS);
+        grid.getColumnConstraints().addAll(c1, c2);
+        return grid;
+    }
+
+    private VBox buatGrupField(String label, Node input) {
         Label lbl = new Label(label);
         lbl.getStyleClass().add("field-label");
         if (input instanceof Region region) {
             region.setMaxWidth(Double.MAX_VALUE);
         }
-        grid.add(lbl, 0, baris);
-        grid.add(input, 0, baris + 1);
-        GridPane.setHgrow(input, Priority.ALWAYS);
-        return baris + 2;
+        return new VBox(5, lbl, input);
     }
 
     private Button buatTombol(String teks, String styleClass) {
@@ -259,101 +501,146 @@ public class MainView {
     }
 
     // ===================================================================
-    // JavaFX GUI: PANEL TABEL & FILTER (TENGAH)
+    // JavaFX GUI: PANEL TABEL PESANAN (KANAN)
     // ===================================================================
     private VBox buatPanelTabel() {
-        Label judul = new Label("🧺 Daftar Pesanan Restock");
+        Label judul = new Label("Daftar Pesanan");
         judul.getStyleClass().add("card-title");
+        lblCountPill.getStyleClass().add("count-pill");
+        HBox kiriHeader = new HBox(10, judul, lblCountPill);
+        kiriHeader.setAlignment(Pos.CENTER_LEFT);
 
-        // Toolbar atas: live search + filter supplier
-        txtCari.setPromptText("🔍 Cari produk / SKU / supplier...");
-        txtCari.getStyleClass().add("search-field");
-        txtCari.textProperty().addListener((obs, lama, baru) -> refreshTabel());
-        HBox.setHgrow(txtCari, Priority.ALWAYS);
+        Region spacerHeader = new Region();
+        HBox.setHgrow(spacerHeader, Priority.ALWAYS);
 
-        cbFilterSupplier.setPrefWidth(240);
-        cbFilterSupplier.valueProperty().addListener((obs, lama, baru) -> refreshTabel());
+        Label hint = new Label("Klik baris untuk mengedit");
+        hint.getStyleClass().add("hint-text");
 
-        Label lblFilter = new Label("Filter Supplier:");
-        lblFilter.getStyleClass().add("field-label");
-        HBox toolbarAtas = new HBox(10, txtCari, lblFilter, cbFilterSupplier);
-        toolbarAtas.setAlignment(Pos.CENTER_LEFT);
+        HBox headerCard = new HBox(12, kiriHeader, spacerHeader, hint);
+        headerCard.setAlignment(Pos.CENTER_LEFT);
 
         konfigurasiTabel();
         VBox.setVgrow(tabel, Priority.ALWAYS);
 
-        // Toolbar aksi bawah
-        Button btnSimpan = buatTombol("💾 Simpan ke CSV", "btn-primary");
-        Button btnMuat = buatTombol("📂 Muat Ulang CSV", "btn-secondary");
-        Button btnWa = buatTombol("✨ Generate Teks WA", "btn-wa");
-        btnSimpan.setOnAction(e -> aksiSimpanCsv());
-        btnMuat.setOnAction(e -> aksiMuatPesanan(true));
-        btnWa.setOnAction(e -> tampilkanDialogWhatsApp());
+        // Footer aksi ringkas di bawah tabel
+        Label infoCsv = new Label("File aktif: " + PATH_PESANAN);
+        infoCsv.getStyleClass().add("hint-text");
+        infoCsv.setMinWidth(0);
 
-        Region spacer = new Region();
-        HBox.setHgrow(spacer, Priority.ALWAYS);
-        Label hint = new Label("Klik baris tabel untuk mengedit 🎀");
-        hint.getStyleClass().add("status-hint");
-        for (Button b : List.of(btnSimpan, btnMuat, btnWa)) {
+        Region spacerBawah = new Region();
+        HBox.setHgrow(spacerBawah, Priority.ALWAYS);
+
+        Button btnMuat = buatTombol("Muat Ulang", "btn-secondary");
+        Button btnWa = buatTombol("Generate Teks WA", "btn-secondary");
+        Button btnSimpan = buatTombol("Simpan CSV", "btn-primary");
+        for (Button b : List.of(btnMuat, btnWa, btnSimpan)) {
             b.setMinWidth(Region.USE_PREF_SIZE);
         }
-        hint.setMinWidth(0);
-        HBox toolbarBawah = new HBox(10, hint, spacer, btnSimpan, btnMuat, btnWa);
-        toolbarBawah.setAlignment(Pos.CENTER_LEFT);
+        btnMuat.setOnAction(e -> aksiMuatPesanan(true));
+        btnWa.setOnAction(e -> tampilkanDialogWhatsApp());
+        btnSimpan.setOnAction(e -> aksiSimpanCsv());
 
-        VBox card = new VBox(12, judul, toolbarAtas, tabel, toolbarBawah);
+        HBox footerCard = new HBox(8, infoCsv, spacerBawah, btnMuat, btnWa, btnSimpan);
+        footerCard.setAlignment(Pos.CENTER_LEFT);
+
+        VBox card = new VBox(14, headerCard, tabel, new Separator(), footerCard);
         card.getStyleClass().add("card");
         VBox.setVgrow(card, Priority.ALWAYS);
-
-        VBox wrapper = new VBox(card);
-        wrapper.setPadding(new Insets(16, 18, 16, 8));
-        return wrapper;
+        return card;
     }
 
     // JavaFX GUI: kolom TableView memakai lambda SimpleStringProperty (tanpa PropertyValueFactory)
     private void konfigurasiTabel() {
-        TableColumn<ProdukOrder, String> colSku = buatKolom("SKU", 85);
+        TableColumn<ProdukOrder, String> colSku = buatKolom("SKU", 84);
         colSku.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getSku()));
 
-        TableColumn<ProdukOrder, String> colNama = buatKolom("Nama Produk", 250);
+        TableColumn<ProdukOrder, String> colNama = buatKolom("Nama Produk", 162);
         colNama.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getNamaProduk()));
 
-        TableColumn<ProdukOrder, String> colSupplier = buatKolom("Supplier", 190);
+        TableColumn<ProdukOrder, String> colSupplier = buatKolom("Supplier", 126);
         colSupplier.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getSupplier()));
 
-        TableColumn<ProdukOrder, String> colKategori = buatKolom("Kategori", 105);
+        TableColumn<ProdukOrder, String> colKategori = buatKolom("Kategori", 118);
         colKategori.setCellValueFactory(
                 c -> new SimpleStringProperty(c.getValue().getKategori().getLabel()));
+        colKategori.setCellFactory(col -> new TableCell<>() {
+            private final Label badge = new Label();
+            {
+                setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
+            }
 
-        TableColumn<ProdukOrder, String> colTipe = buatKolom("Tipe", 85);
+            @Override
+            protected void updateItem(String item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || item == null) {
+                    setGraphic(null);
+                } else {
+                    badge.setText(item);
+                    badge.getStyleClass().setAll("badge-pill");
+                    if ("Skincare".equalsIgnoreCase(item)) {
+                        badge.getStyleClass().add("badge-skincare");
+                    } else if ("Bodycare".equalsIgnoreCase(item)) {
+                        badge.getStyleClass().add("badge-bodycare");
+                    } else {
+                        badge.getStyleClass().add("badge-tools");
+                    }
+                    setGraphic(badge);
+                }
+            }
+        });
+
+        TableColumn<ProdukOrder, String> colTipe = buatKolom("Tipe", 94);
         colTipe.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getTipeOrder()));
+        colTipe.setCellFactory(col -> new TableCell<>() {
+            private final Label badge = new Label();
+            {
+                setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
+            }
 
-        TableColumn<ProdukOrder, String> colHarga = buatKolom("Harga", 100);
+            @Override
+            protected void updateItem(String item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || item == null) {
+                    setGraphic(null);
+                } else {
+                    badge.setText(item);
+                    badge.getStyleClass().setAll("badge-pill");
+                    if ("Bundling".equalsIgnoreCase(item)) {
+                        badge.getStyleClass().add("badge-bundling");
+                    } else {
+                        badge.getStyleClass().add("badge-reguler");
+                    }
+                    setGraphic(badge);
+                }
+            }
+        });
+
+        TableColumn<ProdukOrder, String> colHarga = buatKolom("Harga", 94);
         colHarga.setCellValueFactory(
                 c -> new SimpleStringProperty(formatRupiah(c.getValue().getHargaSatuan())));
         colHarga.setStyle("-fx-alignment: CENTER-RIGHT;");
 
-        TableColumn<ProdukOrder, String> colQty = buatKolom("Qty", 55);
+        TableColumn<ProdukOrder, String> colQty = buatKolom("Qty", 50);
         colQty.setCellValueFactory(
                 c -> new SimpleStringProperty(String.valueOf(c.getValue().getJumlah())));
         colQty.setStyle("-fx-alignment: CENTER;");
 
-        TableColumn<ProdukOrder, String> colSubtotal = buatKolom("Subtotal", 115);
+        TableColumn<ProdukOrder, String> colSubtotal = buatKolom("Subtotal", 104);
         colSubtotal.setCellValueFactory(
                 c -> new SimpleStringProperty(formatRupiah(c.getValue().getSubtotal())));
         colSubtotal.setStyle("-fx-alignment: CENTER-RIGHT;");
 
-        TableColumn<ProdukOrder, String> colKet = buatKolom("Keterangan", 190);
+        TableColumn<ProdukOrder, String> colKet = buatKolom("Keterangan", 178);
         colKet.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getKeterangan()));
 
         tabel.getColumns().setAll(
                 List.of(colSku, colNama, colSupplier, colKategori, colTipe, colHarga, colQty,
                         colSubtotal, colKet));
-        // Kolom memakai lebar ideal; scrollbar horizontal muncul otomatis di jendela sempit agar teks tidak terpotong
         tabel.setColumnResizePolicy(TableView.UNCONSTRAINED_RESIZE_POLICY);
-        tabel.setPlaceholder(new Label("🎀 Belum ada pesanan. Yuk tambahkan dari form di kiri!"));
+        tabel.setPlaceholder(
+                new Label("Belum ada pesanan. Tambahkan item melalui panel Input Pesanan."));
 
-        // Klik baris -> isi kembali form untuk Update/Delete
+        // Klik baris untuk mengisi kembali form sebelah kiri (Update / Delete)
         tabel.getSelectionModel().selectedItemProperty().addListener((obs, lama, baru) -> {
             if (baru != null) {
                 isiFormDariOrder(baru);
@@ -364,29 +651,8 @@ public class MainView {
     private TableColumn<ProdukOrder, String> buatKolom(String judul, double lebar) {
         TableColumn<ProdukOrder, String> kolom = new TableColumn<>(judul);
         kolom.setPrefWidth(lebar);
-        kolom.setMinWidth(Math.round(lebar * 0.8));
+        kolom.setMinWidth(Math.round(lebar * 0.85));
         return kolom;
-    }
-
-    // ===================================================================
-    // JavaFX GUI: STATUS BAR (BAWAH)
-    // ===================================================================
-    private HBox buatStatusBar() {
-        lblStatus.getStyleClass().add("status-label");
-        progressIndicator.setPrefSize(18, 18);
-        progressIndicator.setMaxSize(18, 18);
-        progressIndicator.setVisible(false);
-        progressIndicator.setManaged(false);
-
-        Region spacer = new Region();
-        HBox.setHgrow(spacer, Priority.ALWAYS);
-        Label credit = new Label("🍓 Strawberry Banana Coquette Edition 🍌");
-        credit.getStyleClass().add("status-hint");
-
-        HBox bar = new HBox(10, progressIndicator, lblStatus, spacer, credit);
-        bar.setAlignment(Pos.CENTER_LEFT);
-        bar.getStyleClass().add("status-bar");
-        return bar;
     }
 
     // ===================================================================
@@ -398,16 +664,19 @@ public class MainView {
 
         // Dipanggil di JavaFX Application Thread setelah Task selesai
         task.setOnSucceeded(e -> {
-            selesaiProses();
+            selesaiProses(false);
             onSukses.accept(task.getValue());
         });
 
         // Exception Handling: error IOException dari background thread ditangani di sini
         task.setOnFailed(e -> {
-            selesaiProses();
+            selesaiProses(true);
             Throwable err = task.getException();
-            String pesan = err != null && err.getMessage() != null ? err.getMessage() : "Kesalahan tidak diketahui.";
-            lblStatus.setText("⚠️ " + judulGagal);
+            String pesan =
+                    err != null && err.getMessage() != null
+                            ? err.getMessage()
+                            : "Terjadi kesalahan tidak terduga.";
+            lblStatus.setText(judulGagal);
             tampilkanAlert(Alert.AlertType.ERROR, judulGagal, pesan);
         });
 
@@ -419,15 +688,20 @@ public class MainView {
     private void mulaiProses(String pesan) {
         jumlahTaskAktif++;
         lblStatus.setText(pesan);
+        statusDot.setVisible(false);
+        statusDot.setManaged(false);
         progressIndicator.setVisible(true);
         progressIndicator.setManaged(true);
     }
 
-    private void selesaiProses() {
+    private void selesaiProses(boolean gagal) {
         jumlahTaskAktif = Math.max(0, jumlahTaskAktif - 1);
         if (jumlahTaskAktif == 0) {
             progressIndicator.setVisible(false);
             progressIndicator.setManaged(false);
+            statusDot.setVisible(true);
+            statusDot.setManaged(true);
+            statusDot.getStyleClass().setAll(gagal ? "status-dot-error" : "status-dot-ready");
         }
     }
 
@@ -446,11 +720,12 @@ public class MainView {
         };
         jalankanTask(
                 task,
-                "Memuat katalog supplier...",
+                "Memuat katalog...",
                 hasil -> {
                     dataKatalog.setAll(hasil);
-                    cbKatalog.setPromptText("Pilih produk katalog (" + hasil.size() + " item)");
-                    lblStatus.setText("✨ " + hasil.size() + " produk katalog dimuat");
+                    cbKatalog.setPromptText("Pilih produk (" + hasil.size() + " tersedia)");
+                    perbaruiInfoKatalog(hasil);
+                    lblStatus.setText("Siap • " + hasil.size() + " katalog");
                 },
                 "Gagal memuat katalog");
     }
@@ -465,17 +740,18 @@ public class MainView {
         };
         jalankanTask(
                 task,
-                "Memuat pesanan dari CSV...",
+                "Memuat CSV...",
                 hasil -> {
                     orderManager.setDaftarPesanan(hasil);
                     refreshFilterSupplier();
                     refreshTabel();
-                    lblStatus.setText("📂 " + hasil.size() + " pesanan dimuat dari " + PATH_PESANAN);
+                    lblStatus.setText(
+                            hasil.size() + " pesanan dimuat • " + dataKatalog.size() + " katalog");
                     if (tampilkanInfo) {
                         tampilkanAlert(
                                 Alert.AlertType.INFORMATION,
                                 "Muat Ulang Berhasil",
-                                hasil.size() + " pesanan berhasil dimuat dari " + PATH_PESANAN + " 🍓");
+                                hasil.size() + " pesanan berhasil dimuat dari " + PATH_PESANAN + ".");
                     }
                 },
                 "Gagal memuat pesanan");
@@ -493,13 +769,13 @@ public class MainView {
         };
         jalankanTask(
                 task,
-                "Menyimpan ke CSV...",
+                "Menyimpan CSV...",
                 jumlah -> {
-                    lblStatus.setText("💾 " + jumlah + " pesanan tersimpan ke " + PATH_PESANAN);
+                    lblStatus.setText("Tersimpan • " + jumlah + " pesanan");
                     tampilkanAlert(
                             Alert.AlertType.INFORMATION,
-                            "Simpan Berhasil",
-                            jumlah + " pesanan berhasil disimpan ke " + PATH_PESANAN + " 🎀");
+                            "Simpan CSV Berhasil",
+                            jumlah + " pesanan berhasil disimpan ke " + PATH_PESANAN + ".");
                 },
                 "Gagal menyimpan CSV");
     }
@@ -513,7 +789,7 @@ public class MainView {
         if (teksHarga.isEmpty() || teksJumlah.isEmpty()) {
             throw new NumberFormatException("Harga Satuan dan Jumlah wajib diisi.");
         }
-        // String Operation: buang prefix "Rp", spasi, dan titik pemisah ribuan
+        // String Operation: membersihkan prefix Rp, spasi, dan pemisah ribuan
         double harga = Double.parseDouble(
                 teksHarga.replaceAll("(?i)rp", "").replace(" ", "").replace(".", "").replace(',', '.'));
         int jumlah = Integer.parseInt(teksJumlah);
@@ -523,7 +799,7 @@ public class MainView {
         String supplier = txtSupplier.getText();
         KategoriProduk kategori = cbKategori.getValue();
 
-        // Polimorfisme: objek dibuat sesuai tipe order yang dipilih
+        // Polimorfisme: membangun OrderBundling atau OrderReguler sesuai pilihan
         if (rbBundling.isSelected()) {
             return new OrderBundling(sku, nama, supplier, kategori, harga, jumlah);
         }
@@ -536,16 +812,16 @@ public class MainView {
             orderManager.tambah(order);
             refreshFilterSupplier();
             refreshTabel();
-            lblStatus.setText("➕ " + order.getNamaProduk() + " ditambahkan ke daftar pesanan");
+            lblStatus.setText("Ditambahkan • " + order.getSku());
             resetForm();
         } catch (InvalidOrderException e) {
-            // Exception Handling: validasi model (custom checked exception)
-            tampilkanAlert(Alert.AlertType.WARNING, "Data Order Belum Valid 🍓", e.getMessage());
+            // Exception Handling: validasi aturan domain order
+            tampilkanAlert(Alert.AlertType.WARNING, "Data Order Tidak Valid", e.getMessage());
         } catch (NumberFormatException e) {
-            // Exception Handling: input angka tidak valid
+            // Exception Handling: validasi format angka harga/jumlah
             tampilkanAlert(
                     Alert.AlertType.WARNING,
-                    "Format Angka Tidak Valid 🍌",
+                    "Format Angka Tidak Valid",
                     "Harga Satuan dan Jumlah harus berupa angka yang valid.\n"
                             + "Contoh harga: 45000 dan jumlah: 6.");
         }
@@ -556,8 +832,8 @@ public class MainView {
         if (terpilih == null) {
             tampilkanAlert(
                     Alert.AlertType.INFORMATION,
-                    "Pilih Data Dulu",
-                    "Klik salah satu baris di tabel yang ingin diubah ya 🎀");
+                    "Belum Ada Baris Dipilih",
+                    "Pilih salah satu baris pada Daftar Pesanan yang ingin diubah.");
             return;
         }
         int index = orderManager.ambilSemua().indexOf(terpilih);
@@ -570,13 +846,13 @@ public class MainView {
             refreshFilterSupplier();
             refreshTabel();
             tabel.getSelectionModel().select(orderBaru);
-            lblStatus.setText("✏️ Pesanan " + orderBaru.getSku() + " berhasil diubah");
+            lblStatus.setText("Diperbarui • " + orderBaru.getSku());
         } catch (InvalidOrderException e) {
-            tampilkanAlert(Alert.AlertType.WARNING, "Data Order Belum Valid 🍓", e.getMessage());
+            tampilkanAlert(Alert.AlertType.WARNING, "Data Order Tidak Valid", e.getMessage());
         } catch (NumberFormatException e) {
             tampilkanAlert(
                     Alert.AlertType.WARNING,
-                    "Format Angka Tidak Valid 🍌",
+                    "Format Angka Tidak Valid",
                     "Harga Satuan dan Jumlah harus berupa angka yang valid.\n"
                             + "Contoh harga: 45000 dan jumlah: 6.");
         }
@@ -587,16 +863,14 @@ public class MainView {
         if (terpilih == null) {
             tampilkanAlert(
                     Alert.AlertType.INFORMATION,
-                    "Pilih Data Dulu",
-                    "Klik salah satu baris di tabel yang ingin dihapus ya 🎀");
+                    "Belum Ada Baris Dipilih",
+                    "Pilih salah satu baris pada Daftar Pesanan yang ingin dihapus.");
             return;
         }
-        // Konfirmasi sebelum menghapus data
         Alert konfirmasi = buatAlert(
                 Alert.AlertType.CONFIRMATION,
-                "Hapus Pesanan?",
-                "Yakin ingin menghapus pesanan [" + terpilih.getSku() + "] "
-                        + terpilih.getNamaProduk() + "?");
+                "Konfirmasi Hapus Pesanan",
+                "Hapus pesanan [" + terpilih.getSku() + "] " + terpilih.getNamaProduk() + "?");
         konfirmasi.showAndWait().ifPresent(jawaban -> {
             if (jawaban == ButtonType.OK) {
                 int index = orderManager.ambilSemua().indexOf(terpilih);
@@ -605,7 +879,7 @@ public class MainView {
                     refreshFilterSupplier();
                     refreshTabel();
                     resetForm();
-                    lblStatus.setText("🗑️ Pesanan " + terpilih.getSku() + " dihapus");
+                    lblStatus.setText("Dihapus • " + terpilih.getSku());
                 }
             }
         });
@@ -651,7 +925,7 @@ public class MainView {
     }
 
     // ===================================================================
-    // Collections ObservableList: sinkronisasi tabel, filter & ringkasan
+    // Collections ObservableList: sinkronisasi tabel, filter & Bento Cards
     // ===================================================================
     private void refreshTabel() {
         List<ProdukOrder> hasil = new ArrayList<>(orderManager.filterBySupplier(cbFilterSupplier.getValue()));
@@ -676,10 +950,30 @@ public class MainView {
         }
     }
 
+    private void perbaruiInfoKatalog(List<KatalogItem> katalog) {
+        lblJumlahKatalog.setText(katalog.size() + " produk");
+        Set<String> supplierKatalog = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+        for (KatalogItem item : katalog) {
+            supplierKatalog.add(item.getSupplier());
+        }
+        lblSubKatalog.setText(supplierKatalog.size() + " supplier terdaftar");
+    }
+
     private void perbaruiRingkasan() {
         List<ProdukOrder> semua = orderManager.ambilSemua();
-        lblJumlahItem.setText(semua.size() + " item");
-        lblTotalEstimasi.setText(formatRupiah(orderManager.hitungTotalEstimasi(semua)));
+        int totalUnit = 0;
+        for (ProdukOrder order : dataTabel) {
+            totalUnit += order.getJumlah();
+        }
+        lblJumlahItem.setText(dataTabel.size() + " item");
+        lblCountPill.setText(dataTabel.size() + " baris");
+        if (dataTabel.size() == semua.size()) {
+            lblSubItem.setText(semua.size() + " baris order aktif (" + totalUnit + " unit)");
+        } else {
+            lblSubItem.setText(
+                    dataTabel.size() + " dari " + semua.size() + " baris (" + totalUnit + " unit)");
+        }
+        lblTotalEstimasi.setText(formatRupiah(orderManager.hitungTotalEstimasi(dataTabel)));
     }
 
     private String formatRupiah(double nilai) {
@@ -687,16 +981,17 @@ public class MainView {
     }
 
     // ===================================================================
-    // JavaFX GUI: Dialog Teks WhatsApp
+    // JavaFX GUI: Dialog Format WhatsApp
     // ===================================================================
     private void tampilkanDialogWhatsApp() {
         String filter = cbFilterSupplier.getValue();
+        String filterAktif = filter == null ? OrderManager.SEMUA_SUPPLIER : filter;
         String teks = orderManager.generateFormatWhatsApp(filter);
 
-        Label judul = new Label("✨ Teks Pesanan WhatsApp");
+        Label judul = new Label("Format Pesanan WhatsApp");
         judul.getStyleClass().add("card-title");
-        Label sub = new Label("Filter: " + (filter == null ? OrderManager.SEMUA_SUPPLIER : filter)
-                + " — tinggal salin & tempel ke WhatsApp 🍓");
+        Label sub =
+                new Label("Cakupan: " + filterAktif + " — siap disalin dan dikirim ke supplier");
         sub.getStyleClass().add("card-subtitle");
 
         TextArea area = new TextArea(teks);
@@ -706,22 +1001,22 @@ public class MainView {
         VBox.setVgrow(area, Priority.ALWAYS);
 
         Stage dialog = new Stage();
-        Button btnSalin = buatTombol("📋 Salin ke Clipboard", "btn-primary");
+        Button btnSalin = buatTombol("Salin ke Clipboard", "btn-primary");
         Button btnTutup = buatTombol("Tutup", "btn-secondary");
         btnSalin.setOnAction(e -> {
             ClipboardContent konten = new ClipboardContent();
             konten.putString(area.getText());
             Clipboard.getSystemClipboard().setContent(konten);
-            btnSalin.setText("✅ Tersalin!");
-            lblStatus.setText("📋 Teks WhatsApp disalin ke clipboard");
+            btnSalin.setText("Tersalin ke Clipboard");
+            lblStatus.setText("Teks WhatsApp disalin");
         });
         btnTutup.setOnAction(e -> dialog.close());
 
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
-        HBox barTombol = new HBox(10, spacer, btnSalin, btnTutup);
+        HBox barTombol = new HBox(10, spacer, btnTutup, btnSalin);
 
-        VBox isi = new VBox(12, new VBox(2, judul, sub), area, barTombol);
+        VBox isi = new VBox(14, new VBox(2, judul, sub), area, barTombol);
         isi.getStyleClass().add("wa-window");
 
         Scene scene = new Scene(isi, 680, 560);
@@ -729,14 +1024,14 @@ public class MainView {
             scene.getStylesheets().addAll(root.getScene().getStylesheets());
         }
         dialog.setScene(scene);
-        dialog.setTitle("🎀 GlowStock — Format Pesanan WhatsApp");
+        dialog.setTitle("GlowStock — Format Pesanan WhatsApp");
         dialog.initModality(Modality.WINDOW_MODAL);
         dialog.initOwner(stage);
         dialog.show();
     }
 
     // ===================================================================
-    // Helper Alert bertema coquette
+    // Helper Alert
     // ===================================================================
     private Alert buatAlert(Alert.AlertType tipe, String header, String pesan) {
         Alert alert = new Alert(tipe);

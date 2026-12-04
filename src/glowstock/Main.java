@@ -16,7 +16,7 @@ public class Main extends Application {
     @Override
     public void start(Stage stage) {
         MainView mainView = new MainView(stage);
-        Scene scene = new Scene(mainView.getRoot(), 1180, 720);
+        Scene scene = new Scene(mainView.getRoot(), 1260, 760);
 
         String css = cariStylesheet();
         if (css != null) {
@@ -27,8 +27,8 @@ public class Main extends Application {
 
         stage.setTitle("GlowStock — Skincare Supplier Restock Manager");
         stage.setScene(scene);
-        stage.setMinWidth(980);
-        stage.setMinHeight(600);
+        stage.setMinWidth(1040);
+        stage.setMinHeight(640);
         stage.setResizable(true);
         stage.show();
     }
