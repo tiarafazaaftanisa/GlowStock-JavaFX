@@ -64,6 +64,8 @@ public class MainView {
     private static final Locale LOCALE_ID = Locale.of("id", "ID");
 
     // Ikon vektor SVG monokrom dalam koordinat 14x14 agar tetap tajam tanpa emoji
+    private static final String ICON_CROWN =
+            "M 3.5 12.5 L 1.5 4.5 L 6.0 9.0 L 10.0 2.0 L 14.0 9.0 L 18.5 4.5 L 16.5 12.5 Z M 3.5 15.2 H 16.5";
     private static final String ICON_DASHBOARD =
             "M 1 1 H 6 V 6 H 1 Z M 8 1 H 13 V 6 H 8 Z M 1 8 H 6 V 13 H 1 Z M 8 8 H 13 V 13 H 8 Z";
     private static final String ICON_SAVE =
@@ -152,14 +154,29 @@ public class MainView {
         return box;
     }
 
+    // Ikon mahkota vektor 3 puncak simetris warna Butter Yellow untuk brand logo
+    private StackPane buatIkonMahkota() {
+        SVGPath mahkota = new SVGPath();
+        mahkota.setContent(ICON_CROWN);
+        mahkota.setFill(Color.web("#F6D76B", 0.20));
+        mahkota.setStroke(Color.web("#F6D76B"));
+        mahkota.setStrokeWidth(1.65);
+        mahkota.setStrokeLineCap(StrokeLineCap.ROUND);
+        mahkota.setStrokeLineJoin(StrokeLineJoin.ROUND);
+
+        StackPane box = new StackPane(mahkota);
+        box.setPrefSize(20, 20);
+        box.setMinSize(20, 20);
+        box.setMaxSize(20, 20);
+        return box;
+    }
+
     // ===================================================================
     // JavaFX GUI: LEFT DARK SIDEBAR (#161618)
     // ===================================================================
     private VBox buatSidebar() {
-        // Brand mark monogram + identitas aplikasi
-        Label markText = new Label("GS");
-        markText.getStyleClass().add("brand-mark-text");
-        StackPane brandMark = new StackPane(markText);
+        // Brand mark ikon mahkota vektor + identitas aplikasi
+        StackPane brandMark = new StackPane(buatIkonMahkota());
         brandMark.getStyleClass().add("brand-mark");
 
         Label brandTitle = new Label("GlowStock");

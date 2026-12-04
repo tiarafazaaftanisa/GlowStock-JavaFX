@@ -36,20 +36,17 @@
 }
 
 .brand-mark {
-    -fx-background-color: #F3C2DF;
-    -fx-background-radius: 9;
-    -fx-pref-width: 30;
-    -fx-pref-height: 30;
-    -fx-min-width: 30;
-    -fx-min-height: 30;
-    -fx-max-width: 30;
-    -fx-max-height: 30;
-}
-
-.brand-mark-text {
-    -fx-font-size: 12px;
-    -fx-font-weight: bold;
-    -fx-text-fill: #161618;
+    -fx-background-color: #222227;
+    -fx-border-color: #323238;
+    -fx-border-width: 1;
+    -fx-background-radius: 10;
+    -fx-border-radius: 10;
+    -fx-pref-width: 34;
+    -fx-pref-height: 34;
+    -fx-min-width: 34;
+    -fx-min-height: 34;
+    -fx-max-width: 34;
+    -fx-max-height: 34;
 }
 
 .brand-title {
