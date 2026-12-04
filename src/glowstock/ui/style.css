@@ -1,0 +1,481 @@
+/* =========================================================
+   🎀 GlowStock — Tema "Strawberry Banana Coquette"
+   Palet: Banana Cream, Strawberry Pink, Banana Butter, Blush, Berry Cocoa
+   ========================================================= */
+
+/* ---------- Root & Background ---------- */
+.root {
+    -fx-font-family: "Segoe UI";
+    -fx-font-size: 13px;
+    -fx-text-fill: #4A2C3A;
+    -fx-background-color: #FFFDF2;
+    -fx-focus-color: #FF8FAB;
+    -fx-faint-focus-color: rgba(255, 143, 171, 0.18);
+    -fx-accent: #FF8FAB;
+}
+
+.main-container {
+    -fx-background-color: linear-gradient(to bottom, #FFFDF2 0%, #FFF4CC 100%);
+}
+
+.label {
+    -fx-text-fill: #4A2C3A;
+}
+
+/* ---------- Header Banner ---------- */
+.header-banner {
+    -fx-background-color: linear-gradient(to right, #FFE5EC 0%, #FFF4CC 100%);
+    -fx-background-radius: 0 0 22 22;
+    -fx-border-color: transparent transparent #F9C6D4 transparent;
+    -fx-border-width: 0 0 2 0;
+    -fx-border-radius: 0 0 22 22;
+    -fx-padding: 16 26 16 26;
+    -fx-effect: dropshadow(gaussian, rgba(249, 198, 212, 0.45), 14, 0.15, 0, 3);
+}
+
+.header-title {
+    -fx-font-size: 24px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #4A2C3A;
+}
+
+.header-subtitle {
+    -fx-font-size: 12.5px;
+    -fx-text-fill: #8A6573;
+}
+
+.summary-badge {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 16;
+    -fx-border-color: #F9C6D4;
+    -fx-border-radius: 16;
+    -fx-border-width: 1.5;
+    -fx-padding: 10 18 10 18;
+    -fx-effect: dropshadow(gaussian, rgba(255, 143, 171, 0.25), 10, 0.1, 0, 2);
+}
+
+.badge-caption {
+    -fx-font-size: 11px;
+    -fx-text-fill: #8A6573;
+}
+
+.badge-value {
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #4A2C3A;
+}
+
+.badge-total {
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #FB6F92;
+}
+
+.badge-separator {
+    -fx-background-color: #F9C6D4;
+    -fx-pref-width: 1.5;
+    -fx-min-width: 1.5;
+}
+
+/* ---------- Card / Panel ---------- */
+.card {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 16;
+    -fx-border-color: #F9C6D4;
+    -fx-border-radius: 16;
+    -fx-border-width: 1.5;
+    -fx-padding: 18;
+    -fx-effect: dropshadow(gaussian, rgba(249, 198, 212, 0.40), 14, 0.12, 0, 4);
+}
+
+.card-title {
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #4A2C3A;
+}
+
+.card-subtitle {
+    -fx-font-size: 11.5px;
+    -fx-text-fill: #8A6573;
+}
+
+.section-label {
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #8A6573;
+}
+
+.field-label {
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #4A2C3A;
+}
+
+.quick-pick-box {
+    -fx-background-color: #FFF4CC;
+    -fx-background-radius: 12;
+    -fx-border-color: #FFE699;
+    -fx-border-radius: 12;
+    -fx-padding: 10;
+}
+
+.separator .line {
+    -fx-border-color: #FFE5EC;
+    -fx-border-width: 1 0 0 0;
+}
+
+/* ---------- ScrollPane (Form kiri) ---------- */
+.form-scroll,
+.form-scroll > .viewport {
+    -fx-background-color: transparent;
+    -fx-background: transparent;
+    -fx-padding: 0;
+}
+
+.scroll-bar {
+    -fx-background-color: transparent;
+}
+
+.scroll-bar .thumb {
+    -fx-background-color: #F9C6D4;
+    -fx-background-radius: 8;
+}
+
+.scroll-bar .thumb:hover {
+    -fx-background-color: #FF8FAB;
+}
+
+.scroll-bar .increment-button,
+.scroll-bar .decrement-button {
+    -fx-background-color: transparent;
+    -fx-padding: 2;
+}
+
+.scroll-bar .increment-arrow,
+.scroll-bar .decrement-arrow {
+    -fx-background-color: #F9C6D4;
+}
+
+/* ---------- TextField & ComboBox ---------- */
+.text-field,
+.combo-box {
+    -fx-background-color: #FFFDF2;
+    -fx-background-radius: 10;
+    -fx-border-color: #F9C6D4;
+    -fx-border-radius: 10;
+    -fx-border-width: 1.2;
+    -fx-text-fill: #4A2C3A;
+    -fx-prompt-text-fill: #B8949F;
+    -fx-padding: 6 10 6 10;
+}
+
+.combo-box {
+    -fx-padding: 1 2 1 2;
+}
+
+.text-field:focused,
+.combo-box:focused,
+.combo-box:showing {
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: #FF8FAB;
+    -fx-border-width: 1.6;
+}
+
+.combo-box .list-cell {
+    -fx-text-fill: #4A2C3A;
+    -fx-background-color: transparent;
+}
+
+.combo-box .arrow-button {
+    -fx-background-color: transparent;
+}
+
+.combo-box .arrow {
+    -fx-background-color: #FF8FAB;
+}
+
+.combo-box-popup .list-view {
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: #F9C6D4;
+    -fx-border-radius: 10;
+    -fx-background-radius: 10;
+    -fx-effect: dropshadow(gaussian, rgba(249, 198, 212, 0.5), 12, 0.1, 0, 3);
+}
+
+.combo-box-popup .list-view .list-cell {
+    -fx-background-color: #FFFFFF;
+    -fx-text-fill: #4A2C3A;
+    -fx-padding: 6 10 6 10;
+}
+
+.combo-box-popup .list-view .list-cell:hover {
+    -fx-background-color: #FFE5EC;
+}
+
+.combo-box-popup .list-view .list-cell:selected {
+    -fx-background-color: #FFC2D1;
+    -fx-text-fill: #4A2C3A;
+}
+
+.search-field {
+    -fx-background-radius: 20;
+    -fx-border-radius: 20;
+    -fx-padding: 7 14 7 14;
+}
+
+/* ---------- RadioButton ---------- */
+.radio-button {
+    -fx-text-fill: #4A2C3A;
+    -fx-font-size: 12.5px;
+}
+
+.radio-button .radio {
+    -fx-background-color: #FFF4CC;
+    -fx-border-color: #F9C6D4;
+    -fx-border-radius: 10;
+    -fx-background-radius: 10;
+}
+
+.radio-button:selected .radio {
+    -fx-background-color: #FFE5EC;
+    -fx-border-color: #FF8FAB;
+}
+
+.radio-button:selected .dot {
+    -fx-background-color: #FB6F92;
+}
+
+/* ---------- Tombol ---------- */
+.button {
+    -fx-font-weight: bold;
+    -fx-font-size: 12.5px;
+    -fx-background-radius: 20;
+    -fx-border-radius: 20;
+    -fx-padding: 8 16 8 16;
+    -fx-cursor: hand;
+}
+
+.btn-primary {
+    -fx-background-color: #FF8FAB;
+    -fx-text-fill: #FFFFFF;
+    -fx-effect: dropshadow(gaussian, rgba(255, 143, 171, 0.45), 8, 0.1, 0, 2);
+}
+
+.btn-primary:hover {
+    -fx-background-color: #FB6F92;
+}
+
+.btn-secondary {
+    -fx-background-color: #FFE699;
+    -fx-text-fill: #5C3D46;
+    -fx-effect: dropshadow(gaussian, rgba(255, 217, 102, 0.45), 8, 0.1, 0, 2);
+}
+
+.btn-secondary:hover {
+    -fx-background-color: #FFD966;
+}
+
+.btn-danger {
+    -fx-background-color: #FF758F;
+    -fx-text-fill: #FFFFFF;
+    -fx-effect: dropshadow(gaussian, rgba(255, 117, 143, 0.40), 8, 0.1, 0, 2);
+}
+
+.btn-danger:hover {
+    -fx-background-color: #F9567A;
+}
+
+.btn-ghost {
+    -fx-background-color: #FFFFFF;
+    -fx-text-fill: #8A6573;
+    -fx-border-color: #F9C6D4;
+    -fx-border-width: 1.2;
+}
+
+.btn-ghost:hover {
+    -fx-background-color: #FFE5EC;
+    -fx-text-fill: #4A2C3A;
+}
+
+.btn-wa {
+    -fx-background-color: linear-gradient(to right, #FF8FAB 0%, #FFB3C6 55%, #FFE699 100%);
+    -fx-text-fill: #4A2C3A;
+    -fx-effect: dropshadow(gaussian, rgba(255, 143, 171, 0.45), 10, 0.15, 0, 3);
+}
+
+.btn-wa:hover {
+    -fx-background-color: linear-gradient(to right, #FB6F92 0%, #FF8FAB 55%, #FFD966 100%);
+}
+
+.button:pressed {
+    -fx-translate-y: 1;
+}
+
+.button:disabled {
+    -fx-opacity: 0.55;
+}
+
+/* ---------- TableView ---------- */
+.table-view {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 12;
+    -fx-border-color: #F9C6D4;
+    -fx-border-radius: 12;
+    -fx-border-width: 1.2;
+    -fx-padding: 2;
+    -fx-table-cell-border-color: transparent;
+    -fx-selection-bar: #FFC2D1;
+    -fx-selection-bar-non-focused: #FFD6E0;
+}
+
+.table-view:focused {
+    -fx-background-insets: 0;
+    -fx-border-color: #FF8FAB;
+}
+
+.table-view .column-header-background {
+    -fx-background-color: #FFE5EC;
+    -fx-background-radius: 10 10 0 0;
+}
+
+.table-view .column-header,
+.table-view .filler {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent transparent #F9C6D4 transparent;
+    -fx-border-width: 0 0 1.5 0;
+    -fx-size: 36px;
+}
+
+.table-view .column-header .label {
+    -fx-text-fill: #4A2C3A;
+    -fx-font-weight: bold;
+    -fx-font-size: 12.5px;
+}
+
+.table-row-cell {
+    -fx-background-color: #FFFFFF;
+    -fx-cell-size: 34px;
+    -fx-border-color: transparent transparent #FFF0F4 transparent;
+    -fx-border-width: 0 0 1 0;
+}
+
+.table-row-cell:odd {
+    -fx-background-color: #FFFDF2;
+}
+
+.table-row-cell:hover {
+    -fx-background-color: #FFF0F4;
+}
+
+.table-row-cell:selected,
+.table-row-cell:selected:hover {
+    -fx-background-color: #FFC2D1;
+}
+
+.table-row-cell .table-cell {
+    -fx-text-fill: #4A2C3A;
+    -fx-alignment: CENTER-LEFT;
+    -fx-padding: 0 8 0 8;
+}
+
+.table-row-cell:selected .table-cell {
+    -fx-text-fill: #4A2C3A;
+}
+
+.table-row-cell:empty {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+}
+
+.table-view .placeholder .label {
+    -fx-text-fill: #8A6573;
+    -fx-font-size: 13px;
+}
+
+/* ---------- Status Bar ---------- */
+.status-bar {
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: #F9C6D4 transparent transparent transparent;
+    -fx-border-width: 1.5 0 0 0;
+    -fx-padding: 8 22 8 22;
+}
+
+.status-label {
+    -fx-text-fill: #8A6573;
+    -fx-font-size: 12px;
+}
+
+.status-hint {
+    -fx-text-fill: #B8949F;
+    -fx-font-size: 11.5px;
+}
+
+.progress-indicator {
+    -fx-progress-color: #FF8FAB;
+}
+
+/* ---------- Dialog / Alert & Jendela WA ---------- */
+.dialog-pane {
+    -fx-background-color: #FFFDF2;
+    -fx-border-color: #F9C6D4;
+    -fx-border-width: 1.5;
+}
+
+.dialog-pane > .header-panel {
+    -fx-background-color: #FFE5EC;
+}
+
+.dialog-pane > .header-panel .label {
+    -fx-text-fill: #4A2C3A;
+    -fx-font-weight: bold;
+    -fx-font-size: 14px;
+}
+
+.dialog-pane > .content.label {
+    -fx-text-fill: #4A2C3A;
+    -fx-padding: 12 4 4 4;
+}
+
+.dialog-pane .button {
+    -fx-background-color: #FF8FAB;
+    -fx-text-fill: #FFFFFF;
+}
+
+.dialog-pane .button:hover {
+    -fx-background-color: #FB6F92;
+}
+
+.dialog-pane .button.cancel-button {
+    -fx-background-color: #FFE699;
+    -fx-text-fill: #5C3D46;
+}
+
+.dialog-pane .button.cancel-button:hover {
+    -fx-background-color: #FFD966;
+}
+
+.wa-window {
+    -fx-background-color: #FFFDF2;
+    -fx-padding: 18;
+}
+
+.wa-text-area {
+    -fx-font-family: "Consolas";
+    -fx-font-size: 12.5px;
+    -fx-text-fill: #4A2C3A;
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 12;
+    -fx-border-color: #F9C6D4;
+    -fx-border-radius: 12;
+    -fx-border-width: 1.2;
+}
+
+.wa-text-area .content {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 12;
+    -fx-padding: 10;
+}
+
+.wa-text-area:focused {
+    -fx-border-color: #FF8FAB;
+}
